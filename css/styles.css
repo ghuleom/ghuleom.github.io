@@ -213,7 +213,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 @keyframes drop { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(26px); opacity: 0; } 100% { opacity: 0; } }
 
-@media (min-width: 900px) {
+@media (min-width: 1200px) {
   .hero-inner { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); row-gap: 40px; }
   .hero-head { grid-column: 1 / -1; }
   .hero-name { margin-bottom: 0; }
