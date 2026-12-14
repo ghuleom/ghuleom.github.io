@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Instrument+Sans:wght@400..700&display=swap">
+  <link rel="preload" as="image" href="img/seated.webp">
   <link rel="stylesheet" href="sky.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -57,7 +58,11 @@
         <span class="hero-name" aria-hidden="true"><span>OM</span> <span>GHULE</span></span>
       </h1>
       <div class="hero-art">
-        <svg class="hero-svg" id="hero-svg" aria-hidden="true" focusable="false"></svg>
+        <div class="seat" id="seat">
+          <img class="hero-chair" src="img/chair.webp" alt="" width="424" height="705">
+          <img class="hero-seated" src="img/seated.webp" alt="Om Ghule sitting in a black office chair" width="599" height="1024">
+          <svg class="static-yoyo" viewBox="0 0 599 1024" aria-hidden="true"><line x1="45" y1="600" x2="45" y2="704" stroke="#20232b" stroke-width="2.5"/><circle cx="45" cy="722" r="17" fill="#f2b84b" stroke="#121214" stroke-width="3.5"/></svg>
+        </div>
       </div>
       <div class="hero-end">
         <p class="hero-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5"/></svg>Software developer</p>
@@ -234,7 +239,7 @@
         </form>
       </div>
       <div class="landing" id="landing">
-        <svg class="landing-static" id="landing-svg" aria-hidden="true" focusable="false"></svg>
+        <img class="landing-img" id="landing-img" src="img/landing.webp" alt="" width="764" height="892">
         <div class="pad" aria-hidden="true"><span class="ground" id="ground"></span></div>
         <div class="puffs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="game" id="game" hidden>

@@ -50,7 +50,7 @@ export function initInteract() {
     ch.addEventListener('animationend', (e) => { if (e.animationName === 'boing') ch.classList.remove('boing'); });
   });
   const words = $$('.hero-name > span');
-  const chair = () => $('#hero-svg .chair');
+  const chair = () => $('.hero-chair');
 
   /* ---------- Altimeter + progress ---------- */
   const alt = $('#altimeter');
@@ -192,12 +192,12 @@ export function initInteract() {
   const bubble = $('#bubble');
   const react = () => {
     const now = performance.now();
-    if (!motion()) { const r = $('#hero-svg').getBoundingClientRect(); say('hero'); bubble.style.left = `${r.left + r.width / 2}px`; bubble.style.top = `${r.top + 10}px`; return; }
+    if (!motion()) { const r = $('#seat').getBoundingClientRect(); say('hero'); bubble.style.left = `${r.left + r.width / 2}px`; bubble.style.top = `${r.top + 10}px`; return; }
     if (sky.inHero || sky.landed) { sky.waveAt = now; say(sky.landed ? 'landed' : 'hero'); }
     else { sky.flipAt = now; say('air'); }
   };
   hit.addEventListener('click', react);
-  $('#hero-svg').addEventListener('click', () => { if (!motion()) react(); });
+  $('#seat').addEventListener('click', () => { if (!motion()) react(); });
   setTimeout(() => { if (scrollY < 40 && motion()) { sky.waveAt = performance.now(); say('hero'); } }, 1600);
 
   /* ---------- Contact form ---------- */
@@ -319,7 +319,7 @@ export function initInteract() {
     const ch = chair();
     if (ch) {
       const cp = ease(clamp((y - 40) / (h * 0.8)));
-      ch.setAttribute('transform', `translate(${(-cp * 170).toFixed(1)} 0) rotate(${(-cp * 4).toFixed(1)} 0 ${Math.round(cp * 100)})`);
+      ch.style.transform = `translateX(${(-cp * 34).toFixed(2)}vw) rotate(${(-cp * 5).toFixed(2)}deg)`;
     }
 
     // Sky goes from day to golden hour through the descent

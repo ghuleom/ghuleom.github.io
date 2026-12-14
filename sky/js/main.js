@@ -1,4 +1,4 @@
-import { Rig, POSES, blendPose, smooth, chairMarkup, toWorld } from './rig.js';
+import { SPRITES, BODY_PX, preloadSprites } from './sprites.js';
 import { initGame } from './game.js';
 import { sky } from './state.js';
 import { initInteract } from './interact.js';
@@ -7,48 +7,30 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
 const NS = 'http://www.w3.org/2000/svg';
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let motion = !reduceMQ.matches;
 
-/* ---------------- Hero: chair (+ static figure when motion is off) ---------------- */
-const heroSvg = $('#hero-svg');
-const SEATED_FLOOR = Rig.footBottom(POSES.seated);
-const VB = { x: -150, y: -215, w: 300, h: SEATED_FLOOR + 6 + 215 };
-heroSvg.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
-heroSvg.innerHTML = chairMarkup(SEATED_FLOOR);
-
-function drawStaticFigures() {
-  // Seated in the hero, with a hanging yo-yo
-  const g = document.createElementNS(NS, 'g');
-  g.setAttribute('class', 'static-figure');
-  heroSvg.appendChild(g);
-  const r = new Rig(g);
-  r.set(POSES.seated); r.setRoot(0, 0, 0, 1);
-  const [hx, hy] = Rig.handL(POSES.seated);
-  g.insertAdjacentHTML('beforeend', `<line x1="${hx}" y1="${hy}" x2="${hx}" y2="${hy + 46}" stroke="#20232b" stroke-width="1.2"/>
-    <circle cx="${hx}" cy="${hy + 52}" r="7" fill="#f2b84b" stroke="#121214" stroke-width="1.6"/>`);
-  // Landed in the footer
-  const ls = $('#landing-svg');
-  const lg = document.createElementNS(NS, 'g');
-  lg.setAttribute('class', 'static-figure');
-  ls.appendChild(lg);
-  const lr = new Rig(lg);
-  lr.set(POSES.landing);
-  const place = () => {
-    const box = ls.getBoundingClientRect();
-    const gr = $('#ground').getBoundingClientRect();
-    const sc = Math.min(0.62, box.height / 330);
-    lr.setRoot(gr.left - box.left, gr.top - box.top - Rig.footBottom(POSES.landing) * sc, 0, sc);
-  };
-  place();
-  addEventListener('resize', place);
+/* ---------------- Static figure in the footer (reduced motion) ---------------- */
+const seat = $('#seat');
+const landingImg = $('#landing-img');
+function placeStatic() {
+  if (motion) return;
+  const box = $('#landing').getBoundingClientRect();
+  const g = $('#ground').getBoundingClientRect();
+  const sp = SPRITES.landing;
+  const h = Math.min(260, box.height * 0.95);
+  const k = h / sp.h;
+  landingImg.style.height = `${h}px`;
+  landingImg.style.left = `${g.left - box.left - sp.pelvis[0] * k}px`;
+  landingImg.style.top = `${g.top - box.top - sp.foot * k}px`;
 }
-function clearStaticFigures() { $$('.static-figure').forEach((n) => n.remove()); }
 
-/* ---------------- Falling character ---------------- */
-const layer = $('#fall-layer');
-const rig = new Rig($('#fall-rig'));
+/* ---------------- Falling character (image sprites) ---------------- */
+const rigGroup = $('#fall-rig');
+const mk = () => { const im = document.createElementNS(NS, 'image'); im.setAttribute('preserveAspectRatio', 'none'); rigGroup.appendChild(im); return im; };
+const imgA = mk(), imgB = mk();
 const wind = $('#wind');
 const yoyo = $('#yoyo');
 const yoyoString = $('#yoyo-string');
@@ -63,43 +45,46 @@ let landedAt = 0, wasLanded = false;
 function measure() {
   const H = innerHeight, W = document.documentElement.clientWidth;
   const sy = scrollY;
-  const hr = heroSvg.getBoundingClientRect();
-  const ppu = hr.height / VB.h;
-  const px = hr.left + (0 - VB.x) * ppu;
-  const py = hr.top + sy + (0 - VB.y) * ppu;
+  const sr = seat.getBoundingClientRect();
+  const S = SPRITES.seated;
+  const ppx = sr.height / S.h;
+  const px = sr.left + S.pelvis[0] * ppx;
+  const py = sr.top + sy + S.pelvis[1] * ppx;
   const top = (el) => el.getBoundingClientRect().top + sy;
   const bottom = (el) => el.getBoundingClientRect().bottom + sy;
   const mobile = W < 700;
-  const airH = mobile ? Math.min(124, H * 0.2) : Math.min(260, H * 0.34);
-  const air = airH / 380;
+  const airH = mobile ? Math.min(160, H * 0.25) : Math.min(310, H * 0.38);
+  const air = airH / BODY_PX;
   const g = $('#ground').getBoundingClientRect();
   const ground = { x: g.left + g.width / 2, y: g.top + sy };
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - H);
-  const landScale = mobile ? Math.min(0.46, (H * 0.26) / 330) : Math.min(0.62, (H * 0.34) / 330);
-  const foot = Rig.footBottom(POSES.landing);
+  const landH = mobile ? Math.min(170, H * 0.24) : Math.min(290, H * 0.36);
+  const landScale = landH / SPRITES.landing.h;
+  const footOff = (SPRITES.landing.foot - SPRITES.landing.pelvis[1]) * landScale;
   const impact = Math.max(400, maxScroll - 24);
   const approachS = impact - Math.min(320, H * 0.45);
   const xr = (f) => W * f;
 
   const beats = [];
-  const add = (s, x, y, sc, rot, pose) => {
+  const add = (s, x, y, sc, rot, pose, fade = [0.35, 0.65]) => {
     const prev = beats.length ? beats[beats.length - 1].s : -1;
-    beats.push({ s: Math.max(prev + 1, s), x, y, sc, rot, pose });
+    beats.push({ s: Math.max(prev + 1, s), x, y, sc, rot, pose, fade });
   };
-  add(0, px, py, ppu, 0, 'seated');
-  add(70, px, py - 96, ppu, 0, 'seated');
-  add(210, px + W * 0.05, Math.max(H * 0.42, py - 260), ppu * 0.8, -8, 'release');
+  // Seated: locked to the chair while the page starts moving, then a quick swap to lift-off.
+  add(0, px, py, ppx, 0, 'seated');
+  add(60, px, py - 60, ppx, 0, 'seated', [0, 0.22]);
+  add(230, px + W * 0.05, Math.max(H * 0.45, py - 300), ppx * 0.78, -6, 'release');
   const aboutS = top(sections.about) - H * 0.4;
-  add(aboutS, xr(mobile ? 0.84 : 0.8), H * (mobile ? 0.62 : 0.64), air * 1.2, -14, 'glide');
+  add(aboutS, xr(mobile ? 0.82 : 0.8), H * (mobile ? 0.6 : 0.62), air * 1.15, -12, 'glide');
   const workS = top(sections.work) - H * 0.2;
-  add(workS, xr(mobile ? 0.86 : 0.9), H * (mobile ? 0.3 : 0.26), air * 1.05, 12, 'tumble');
+  add(workS, xr(mobile ? 0.84 : 0.88), H * (mobile ? 0.32 : 0.3), air, 10, 'tumble');
   const expS = top(sections.exp) - H * 0.15;
-  add(mix(workS, expS, 0.55), xr(mobile ? 0.88 : 0.91), H * (mobile ? 0.3 : 0.2), air * 0.9, -6, 'brace');
-  add(expS, xr(mobile ? 0.88 : 0.93), H * 0.5, air * 0.85, -10, 'glide');
-  add(Math.min(bottom(sections.exp) - H * 0.6, approachS - 120), xr(mobile ? 0.86 : 0.93), H * 0.42, air * 0.9, 350, 'tumble');
-  add(approachS, ground.x + 24, Math.min(H * 0.4, ground.y - approachS - foot * landScale - Math.min(220, H * 0.3)), landScale, 360, 'brace');
+  add(mix(workS, expS, 0.55), xr(mobile ? 0.86 : 0.9), H * (mobile ? 0.3 : 0.24), air * 0.9, -5, 'brace');
+  add(expS, xr(mobile ? 0.86 : 0.91), H * 0.5, air * 0.85, -8, 'glide');
+  add(Math.min(bottom(sections.exp) - H * 0.6, approachS - 120), xr(mobile ? 0.84 : 0.9), H * 0.42, air * 0.9, 350, 'tumble');
+  add(approachS, ground.x + 24, Math.min(H * 0.4, ground.y - approachS - footOff - Math.min(220, H * 0.3)), landScale, 360, 'brace');
 
-  L = { H, W, mobile, ppu, beats, ground, landScale, foot, impact, approachS: beats[beats.length - 1].s };
+  L = { H, W, mobile, beats, ground, landScale, footOff, impact, approachS: beats[beats.length - 1].s };
   cur = sy; prevTarget = sy;
   resetYoyo = true;
 }
@@ -121,6 +106,23 @@ function sample(beats, s) {
     return (2 * t3 - 3 * t2 + 1) * b1[k] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * b2[k] + (t3 - t2) * m2;
   };
   return { x: h('x'), y: h('y'), sc: h('sc'), rot: h('rot'), i, t };
+}
+
+// Screen position of a point given in a sprite's pixels.
+function toScreen(sp, pt, x, y, rot, sx, sy) {
+  const dx = (pt[0] - sp.pelvis[0]) * sx, dy = (pt[1] - sp.pelvis[1]) * sy;
+  const r = rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  return [x + dx * c - dy * s, y + dx * s + dy * c];
+}
+function draw(img, name, x, y, rot, sx, sy, alpha) {
+  const sp = SPRITES[name];
+  if (img.dataset.name !== name) {
+    img.dataset.name = name;
+    img.setAttribute('href', sp.src);
+    img.setAttribute('width', sp.w); img.setAttribute('height', sp.h);
+  }
+  img.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-sp.pelvis[0]} ${-sp.pelvis[1]})`);
+  img.setAttribute('opacity', alpha.toFixed(3));
 }
 
 /* ---------------- Yo-yo physics (screen space, Verlet) ---------------- */
@@ -193,21 +195,22 @@ function frame(now) {
   prevTarget = target;
   cur = target < 110 ? target : cur + (target - cur) * (1 - Math.pow(0.82, dt));
   const s = cur;
-  const { H, W, beats, ground, landScale, foot, impact, approachS } = L;
+  const { H, W, beats, ground, landScale, footOff, impact, approachS } = L;
 
-  let x, y, sc, rot, pose, approach = 0;
+  let x, y, sc, rot, poseA, poseB, mixB = 0, approach = 0;
   if (s < approachS) {
     const p = sample(beats, s);
     ({ x, y, sc, rot } = p);
     const a = beats[p.i], b = beats[Math.min(p.i + 1, beats.length - 1)];
-    pose = blendPose(POSES[a.pose], POSES[b.pose], smooth(clamp((p.t - 0.2) / 0.55)));
+    poseA = a.pose; poseB = b.pose;
+    mixB = smooth(clamp((p.t - a.fade[0]) / (a.fade[1] - a.fade[0])));
   } else {
     const a = beats[beats.length - 1];
     const u = clamp((s - approachS) / Math.max(1, impact - approachS));
     approach = smooth(u);
-    const groundY = ground.y - s - foot * landScale;
+    const groundY = ground.y - s - footOff;
     x = mix(a.x, ground.x, u); y = mix(a.y, groundY, u * u); sc = landScale; rot = 360;
-    pose = blendPose(POSES.brace, POSES.landing, smooth(clamp((u - 0.6) / 0.4)));
+    poseA = 'brace'; poseB = 'landing'; mixB = smooth(clamp((u - 0.75) / 0.25));
   }
 
   const landed = s >= impact - 1 && target >= impact - 1;
@@ -217,75 +220,71 @@ function frame(now) {
 
   const air = smooth(clamp((s - 60) / 220)) * (1 - approach) * (landed ? 0 : 1);
 
-  // Procedural life: flailing limbs, bob and tilt while airborne.
-  const k = air * (0.55 + Math.abs(vel) * 0.9);
-  const live = { ...pose };
-  live.aL += Math.sin(clock * 3.1) * 9 * k + vel * 22 * air;
-  live.aR += Math.sin(clock * 2.7 + 1) * 9 * k + vel * 18 * air;
-  live.eL += Math.sin(clock * 4.2 + 2) * 12 * k;
-  live.eR += Math.sin(clock * 3.6 + 0.4) * 12 * k;
-  live.hL += Math.sin(clock * 2.2 + 0.5) * 6 * k;
-  live.hR += Math.sin(clock * 2.5 + 2.1) * 6 * k;
-  live.kL += Math.sin(clock * 3.3) * 9 * k;
-  live.kR += Math.sin(clock * 3.0 + 1.3) * 9 * k;
-  live.neck += Math.sin(clock * 1.7) * 4 * air;
-  live.spine += vel * 6 * air;
-  rot += Math.sin(clock * 0.9) * 3 * air - vel * 10 * air;
-  y += Math.sin(clock * 1.3) * 6 * air + vel * Math.min(60, H * 0.08) * air;
+  // Life while airborne: sway, bob, lean into the scroll direction.
+  rot += (Math.sin(clock * 1.1) * 4 + Math.sin(clock * 2.9) * 1.5) * air - vel * 12 * air;
+  y += Math.sin(clock * 1.3) * 7 * air + vel * Math.min(60, H * 0.08) * air;
+  let sx = sc * (1 - Math.abs(vel) * 0.03 * air), sy = sc * (1 + Math.abs(vel) * 0.05 * air);
 
-  // Click reactions: a wave (seated or landed) and a flip (in the air).
-  const waveT = (now - sky.waveAt) / 1800;
-  if (waveT >= 0 && waveT < 1) {
-    const w = Math.sin(Math.PI * Math.min(1, waveT * 1.4)) ** 0.6;
-    live.aR = mix(live.aR, 158, w);
-    live.eR = mix(live.eR, -20 + Math.sin(clock * 16) * 28, w);
-    if (w > 0.3) live.mouth = 'grin';
-    live.brow = mix(live.brow, -2, w);
+  // Click reactions: a jump with arms out (seated or landed) and a flip (in the air).
+  const jumpT = (now - sky.waveAt) / 1300;
+  if (jumpT >= 0 && jumpT < 1) {
+    const j = Math.sin(Math.PI * jumpT);
+    const k = smooth(clamp(j * 1.8));
+    poseA = mixB < 0.5 ? poseA : poseB; poseB = 'glide'; mixB = k;
+    y -= j * 0.09 * BODY_PX * sc;
   }
   const flipT = (now - sky.flipAt) / 760;
-  if (flipT >= 0 && flipT < 1) {
-    rot += 360 * smooth(flipT);
-    live.kL -= 50 * Math.sin(Math.PI * flipT); live.kR -= 50 * Math.sin(Math.PI * flipT);
-    live.hL += 30 * Math.sin(Math.PI * flipT); live.hR += 30 * Math.sin(Math.PI * flipT);
-    live.mouth = 'open';
-  }
+  if (flipT >= 0 && flipT < 1) rot += 360 * smooth(flipT);
 
   // Keep the airborne figure on screen.
+  const dom = SPRITES[mixB < 0.5 ? poseA : poseB];
   if (air > 0) {
-    const half = 150 * sc, upper = 210 * sc, lower = 190 * sc;
-    x = mix(x, clamp(x, half + 8, W - half - 8), air);
-    y = mix(y, clamp(y, upper + 70, H - lower - 8), air);
+    // Bounding box of the rotated sprite around its pelvis
+    const r = rot * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+    let minX = 0, maxX = 0, minY = 0, maxY = 0;
+    for (const [cx, cy] of [[0, 0], [dom.w, 0], [0, dom.h], [dom.w, dom.h]]) {
+      const dx = (cx - dom.pelvis[0]) * sx, dy = (cy - dom.pelvis[1]) * sy;
+      const X = dx * c - dy * sn, Y = dx * sn + dy * c;
+      minX = Math.min(minX, X); maxX = Math.max(maxX, X); minY = Math.min(minY, Y); maxY = Math.max(maxY, Y);
+    }
+    x = mix(x, clamp(x, -minX * 0.88 + 6, W - maxX * 0.88 - 6), air);
+    y = mix(y, clamp(y, -minY * 0.9 + 56, H - maxY * 0.9 - 6), air);
   }
 
   // Landing squash, driven by time since touchdown.
-  let sx = sc, sy = sc;
   if (landed) {
     const r = clamp((now - landedAt) / 520);
     const q = Math.sin(r * Math.PI) * (1 - r);
-    sx = sc * (1 + 0.12 * q); sy = sc * (1 - 0.14 * q);
-    y = ground.y - target - foot * sy;
+    sx = sc * (1 + 0.08 * q); sy = sc * (1 - 0.1 * q);
+    const lift = (jumpT >= 0 && jumpT < 1) ? Math.sin(Math.PI * jumpT) * 0.09 * BODY_PX * sc : 0;
+    y = ground.y - target - (SPRITES.landing.foot - SPRITES.landing.pelvis[1]) * sy - lift;
     x = ground.x;
   }
 
-  rig.set(live, air * (0.6 + Math.abs(vel) * 0.4));
-  rig.setRoot(x, y, rot, sx, sy);
-  const root = { x, y, rot, sx, sy };
-  sky.head = toWorld(root, [0, -232]);
-  sky.torso = toWorld(root, [0, -70]);
-  sky.size = 380 * sc; sky.air = air; sky.inHero = target < 120; sky.landed = landed; sky.ready = true;
+  draw(imgA, poseA, x, y, rot, sx, sy, 1 - mixB);
+  draw(imgB, poseB, x, y, rot, sx, sy, mixB);
+  if (poseA === poseB) imgB.setAttribute('opacity', 0);
+
+  const spA = SPRITES[poseA], spB = SPRITES[poseB];
+  const lerpPt = (k) => { const a = toScreen(spA, spA[k], x, y, rot, sx, sy), b = toScreen(spB, spB[k], x, y, rot, sx, sy); return [mix(a[0], b[0], mixB), mix(a[1], b[1], mixB)]; };
+  const head = lerpPt('head');
+  sky.head = [head[0], head[1] - 14];
+  sky.torso = toScreen(dom, [dom.pelvis[0], dom.pelvis[1] - 230], x, y, rot, sx, sy);
+  sky.size = BODY_PX * sc; sky.air = air; sky.inHero = target < 120; sky.landed = landed; sky.ready = true;
 
   // Wind streaks
+  const ws = sc * BODY_PX / 380;
   const gust = air * (0.2 + Math.abs(vel) * 0.8);
   wind.setAttribute('opacity', gust.toFixed(2));
-  wind.setAttribute('transform', `translate(${x.toFixed(1)} ${(y - 40 * sc).toFixed(1)}) rotate(${(rot * 0.2).toFixed(1)}) scale(${sc.toFixed(3)})`);
+  wind.setAttribute('transform', `translate(${x.toFixed(1)} ${(y - 120 * sc).toFixed(1)}) rotate(${(rot * 0.2).toFixed(1)}) scale(${ws.toFixed(3)})`);
 
-  // Yo-yo
-  const hand = toWorld(root, Rig.handL(live));
-  const rest = 50 * sc;
+  // Yo-yo, hanging from the current pose's hand
+  const hand = lerpPt('hand');
+  const rest = 120 * sc;
   stepYoyo(hand, rest, dt, air, vel);
   yoyoString.setAttribute('x1', hand[0].toFixed(1)); yoyoString.setAttribute('y1', hand[1].toFixed(1));
   yoyoString.setAttribute('x2', yo.x.toFixed(1)); yoyoString.setAttribute('y2', yo.y.toFixed(1));
-  const ys = clamp(sc * 1.1, 0.55, 1.4);
+  const ys = clamp(sc * 2.3, 0.55, 1.5);
   yoyo.setAttribute('transform', `translate(${yo.x.toFixed(1)} ${yo.y.toFixed(1)}) rotate(${(yo.spin * 20 % 360).toFixed(1)}) scale(${ys.toFixed(2)})`);
   const playable = (target < 120 || landed) && yo.y > -30 && yo.y < H + 30;
   yoyoHit.hidden = !playable;
@@ -501,19 +500,20 @@ function applyMotion() {
   motion = !reduceMQ.matches;
   sky.motion = motion;
   document.documentElement.classList.toggle('motion', motion);
-  clearStaticFigures();
-  if (!motion) { drawStaticFigures(); yoyoHit.hidden = true; }
+  if (!motion) { yoyoHit.hidden = true; placeStatic(); }
   relayout();
 }
 let relayoutQueued = false;
 function relayout() {
   if (relayoutQueued) return;
   relayoutQueued = true;
-  requestAnimationFrame(() => { relayoutQueued = false; route.build(); if (motion) measure(); });
+  requestAnimationFrame(() => { relayoutQueued = false; route.build(); if (motion) measure(); else placeStatic(); });
 }
 reduceMQ.addEventListener('change', applyMotion);
 addEventListener('resize', relayout);
 new ResizeObserver(relayout).observe(document.body);
 document.fonts?.ready.then(relayout);
 applyMotion();
+preloadSprites().then(relayout);
+seat.querySelectorAll('img').forEach((im) => im.addEventListener('load', relayout));
 requestAnimationFrame(frame);
