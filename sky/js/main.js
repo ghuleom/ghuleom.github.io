@@ -1,7 +1,7 @@
-import { SPRITES, BODY_PX, preloadSprites } from './sprites.js';
-import { initGame } from './game.js';
-import { sky } from './state.js';
-import { initInteract } from './interact.js';
+import { SPRITES, BODY_PX, preloadSprites } from './sprites.js?v=20261215c';
+import { initGame } from './game.js?v=20261215c';
+import { sky } from './state.js?v=20261215c';
+import { initInteract } from './interact.js?v=20261215c';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
