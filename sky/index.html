@@ -242,10 +242,6 @@
         <img class="landing-img" id="landing-img" src="img/landing.webp" alt="" width="764" height="892">
         <div class="pad" aria-hidden="true"><span class="ground" id="ground"></span></div>
         <div class="puffs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="game" id="game" hidden>
-        <canvas id="game-canvas" aria-label="Bug run game. Press Space or tap to jump."></canvas>
-        <p class="game-help" id="game-help">Press Space or tap to jump over bugs.</p>
-      </div>
       </div>
       <div class="footer-end">
         <a href="https://github.com/ghuleom" rel="noopener">GitHub</a>
@@ -287,6 +283,16 @@
       <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
     </dl>
     <button class="pill-dark" type="button" id="keys-close">Close</button>
+  </dialog>
+
+  <dialog class="game-dialog" id="game" aria-labelledby="game-title">
+    <div class="game-head">
+      <h2 id="game-title">Bug run</h2>
+      <span class="game-score" id="game-score"></span>
+      <button class="pd-close" type="button" id="game-close" aria-label="Close bug run"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <canvas id="game-canvas" aria-label="Bug run game. Press Space or tap to jump."></canvas>
+    <p class="game-help" id="game-help">Press Space or tap to jump over bugs.</p>
   </dialog>
 
   <dialog class="project-dialog" id="project-dialog" aria-labelledby="pd-title">

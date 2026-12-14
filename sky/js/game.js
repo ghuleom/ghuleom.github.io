@@ -5,6 +5,7 @@ export function initGame() {
   const canvas = document.getElementById('game-canvas');
   const help = document.getElementById('game-help');
   const scoreEl = document.getElementById('score');
+  const liveScore = document.getElementById('game-score');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1, raf = 0, running = false, over = false;
   let best = 0;
@@ -22,7 +23,7 @@ export function initGame() {
   function reset() {
     Object.assign(S, { y: 0, vy: 0, t: 0, speed: 4.2, dist: 0, bugs: [], next: 60, legs: 0 });
     over = false;
-    help.textContent = 'Press Space or tap to jump over bugs. Press Escape to stop.';
+    help.textContent = 'Press Space or tap to jump over bugs. Press Escape to close.';
   }
 
   function jump() {
@@ -91,7 +92,7 @@ export function initGame() {
     ctx.fillStyle = '#eef3ff'; ctx.font = '600 14px "Instrument Sans", sans-serif'; ctx.textAlign = 'right';
     ctx.fillText(`${Math.floor(S.dist / 10)}`, W - 12, 22);
     if (over) { ctx.textAlign = 'center'; ctx.font = '400 22px "Archivo Black", sans-serif'; ctx.fillText('Bug caught you', W / 2, H / 2 - 4); }
-    scoreEl.textContent = `Score ${Math.floor(S.dist / 10)}  Best ${best}`;
+    liveScore.textContent = `Score ${Math.floor(S.dist / 10)}   Best ${best}`;
   }
 
   let last = 0;
@@ -104,24 +105,29 @@ export function initGame() {
   }
 
   function start() {
-    box.hidden = false; document.documentElement.classList.add('gaming'); toggle.setAttribute('aria-expanded', 'true'); toggle.textContent = 'Stop bug run';
+    box.showModal();
+    toggle.setAttribute('aria-expanded', 'true');
     size(); reset(); running = true; last = 0;
+    cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
     canvas.focus({ preventScroll: true });
   }
-  function stop() {
+  function stop() { if (box.open) box.close(); }
+  box.addEventListener('close', () => {
     running = false; cancelAnimationFrame(raf);
-    box.hidden = true; document.documentElement.classList.remove('gaming'); toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = 'Play bug run';
+    toggle.setAttribute('aria-expanded', 'false');
     scoreEl.textContent = best ? `Best ${best}` : '';
-  }
+    toggle.focus({ preventScroll: true });
+  });
+  box.addEventListener('click', (e) => { if (e.target === box) stop(); });
+  document.getElementById('game-close').addEventListener('click', stop);
 
   canvas.tabIndex = 0;
   toggle.addEventListener('click', () => (running ? stop() : start()));
   canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
   addEventListener('keydown', (e) => {
     if (!running) return;
-    if (e.key === 'Escape') { stop(); toggle.focus(); return; }
-    if ((e.code === 'Space' || e.key === 'ArrowUp') && (document.activeElement === canvas || document.activeElement === document.body || document.activeElement === toggle)) {
+    if ((e.code === 'Space' || e.key === 'ArrowUp') && document.activeElement !== document.getElementById('game-close')) {
       e.preventDefault(); jump();
     }
   });
