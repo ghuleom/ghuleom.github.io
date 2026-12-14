@@ -31,6 +31,17 @@
     </nav>
   </header>
 
+  <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+  <nav class="altimeter" id="altimeter" aria-label="Altitude and sections">
+    <p class="alt-read" aria-live="off"><span id="alt-num">12,000</span><small>ft</small></p>
+    <div class="alt-track"><span class="alt-fill" id="alt-fill"></span><span class="alt-needle" id="alt-needle"></span>
+      <button type="button" data-jump="about" data-label="About" style="--at:.18">About</button>
+      <button type="button" data-jump="work" data-label="Work" style="--at:.42">Work</button>
+      <button type="button" data-jump="experience" data-label="Journey" style="--at:.66">Journey</button>
+      <button type="button" data-jump="contact" data-label="Contact" style="--at:.95">Contact</button>
+    </div>
+  </nav>
+
   <main id="main">
     <!-- HERO -->
     <section class="hero" id="top" aria-labelledby="hero-title">
@@ -52,6 +63,7 @@
         <p class="hero-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5"/></svg>Software developer</p>
         <p class="hero-hint">Pune, India</p>
         <a class="hero-scroll" href="#about">Scroll down<span aria-hidden="true"></span></a>
+        <p class="hero-tip">Tip: click me, or drag the yo-yo. Press ? for shortcuts.</p>
       </div>
     </section>
 
@@ -90,9 +102,8 @@
             </span>
           </div>
         </div>
-        <ul class="toolkit" aria-label="Toolkit">
-          <li>Java</li><li>C++</li><li>C</li><li>SQL</li><li>MySQL</li><li>MongoDB</li><li>REST APIs</li><li>Git</li><li>Docker</li><li>Jenkins</li><li>AWS</li><li>Kubernetes</li><li>Jira</li>
-        </ul>
+        <p class="toolkit-hint">Tap a skill to see its category.</p>
+        <ul class="toolkit" aria-label="Toolkit"><li><button class="chip" type="button" data-cat="Language" aria-label="Java, Language">Java<span class="chip-tip" aria-hidden="true">Language</span></button></li><li><button class="chip" type="button" data-cat="Language" aria-label="C++, Language">C++<span class="chip-tip" aria-hidden="true">Language</span></button></li><li><button class="chip" type="button" data-cat="Language" aria-label="C, Language">C<span class="chip-tip" aria-hidden="true">Language</span></button></li><li><button class="chip" type="button" data-cat="Database" aria-label="SQL, Database">SQL<span class="chip-tip" aria-hidden="true">Database</span></button></li><li><button class="chip" type="button" data-cat="Database" aria-label="MySQL, Database">MySQL<span class="chip-tip" aria-hidden="true">Database</span></button></li><li><button class="chip" type="button" data-cat="Database" aria-label="MongoDB, Database">MongoDB<span class="chip-tip" aria-hidden="true">Database</span></button></li><li><button class="chip" type="button" data-cat="Development" aria-label="REST APIs, Development">REST APIs<span class="chip-tip" aria-hidden="true">Development</span></button></li><li><button class="chip" type="button" data-cat="Development" aria-label="Jira, Development">Jira<span class="chip-tip" aria-hidden="true">Development</span></button></li><li><button class="chip" type="button" data-cat="Cloud and DevOps" aria-label="Git, Cloud and DevOps">Git<span class="chip-tip" aria-hidden="true">Cloud and DevOps</span></button></li><li><button class="chip" type="button" data-cat="Cloud and DevOps" aria-label="Docker, Cloud and DevOps">Docker<span class="chip-tip" aria-hidden="true">Cloud and DevOps</span></button></li><li><button class="chip" type="button" data-cat="Cloud and DevOps" aria-label="Jenkins, Cloud and DevOps">Jenkins<span class="chip-tip" aria-hidden="true">Cloud and DevOps</span></button></li><li><button class="chip" type="button" data-cat="Cloud and DevOps" aria-label="AWS, Cloud and DevOps">AWS<span class="chip-tip" aria-hidden="true">Cloud and DevOps</span></button></li><li><button class="chip" type="button" data-cat="Cloud and DevOps" aria-label="Kubernetes, Cloud and DevOps">Kubernetes<span class="chip-tip" aria-hidden="true">Cloud and DevOps</span></button></li></ul>
         <a class="next-link" href="#work">See what I've built</a>
       </section>
 
@@ -104,10 +115,17 @@
             <h2 class="title reveal" id="work-title"><span class="line"><span>Selected work<i>.</i></span></span></h2>
           </div>
           <p class="aside">Three projects, from healthcare inventory to AI resume feedback. Open a postcard for the details.</p>
+          <div class="filters" role="group" aria-label="Filter projects">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="ai" aria-pressed="false">AI</button>
+            <button type="button" data-filter="health" aria-pressed="false">Healthcare</button>
+            <button type="button" data-filter="dash" aria-pressed="false">Dashboards</button>
+            <span class="filter-status" id="filter-status" role="status"></span>
+          </div>
         </div>
         <svg class="trail" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 330C160 420 280 330 340 250S470 90 660 150 950 370 1220 230"/></svg>
         <ul class="postcards">
-          <li><button class="postcard" type="button" data-project="mediflow" aria-haspopup="dialog">
+          <li><button class="postcard" type="button" data-project="mediflow" data-tags="health dash" aria-haspopup="dialog">
             <span class="paper">
               <span class="pic pic-mediflow" aria-hidden="true">
                 <svg viewBox="0 0 320 190"><rect width="320" height="190" fill="#e8f4ee"/><path d="M0 150h320" stroke="#9cc3ad" stroke-width="2"/><rect x="34" y="96" width="62" height="54" rx="4" fill="#fff" stroke="#16323a" stroke-width="2.4"/><rect x="44" y="58" width="44" height="38" rx="4" fill="#fff" stroke="#16323a" stroke-width="2.4"/><path d="M54 116h22M65 105v22M58 72h16M66 64v16" stroke="#d14b4b" stroke-width="5" stroke-linecap="round"/><rect x="136" y="110" width="22" height="40" rx="3" fill="#2f8f6b"/><rect x="166" y="88" width="22" height="62" rx="3" fill="#2f8f6b"/><rect x="196" y="64" width="22" height="86" rx="3" fill="#2f8f6b"/><rect x="226" y="44" width="22" height="106" rx="3" fill="#f2b84b"/><path d="M136 96l30-20 30-18 34-22" fill="none" stroke="#16323a" stroke-width="2.4" stroke-dasharray="5 6"/><rect x="258" y="24" width="44" height="40" rx="5" fill="#fff" stroke="#16323a" stroke-width="2.4"/><path d="M258 36h44" stroke="#d14b4b" stroke-width="5"/><text x="280" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="#16323a">EXP</text></svg>
@@ -115,7 +133,7 @@
               <span class="cap"><span class="cat">Industry-mentored project</span><strong>Mediflow</strong><span class="arrow" aria-hidden="true"></span></span>
             </span>
           </button></li>
-          <li><button class="postcard" type="button" data-project="signalcv" aria-haspopup="dialog">
+          <li><button class="postcard" type="button" data-project="signalcv" data-tags="ai" aria-haspopup="dialog">
             <span class="paper">
               <span class="pic pic-signalcv" aria-hidden="true">
                 <svg viewBox="0 0 320 190"><rect width="320" height="190" fill="#e6eefb"/><rect x="46" y="22" width="104" height="140" rx="6" fill="#fff" stroke="#16243f" stroke-width="2.4"/><rect x="60" y="36" width="34" height="8" rx="2" fill="#16243f"/><path d="M60 58h76M60 70h62M60 90h76M60 102h50M60 122h76M60 134h40" stroke="#9fb3d6" stroke-width="4" stroke-linecap="round"/><path d="M60 90h40" stroke="#f2b84b" stroke-width="6" stroke-linecap="round" opacity=".9"/><circle cx="196" cy="92" r="36" fill="none" stroke="#16243f" stroke-width="3"/><path d="M222 118l30 30" stroke="#16243f" stroke-width="8" stroke-linecap="round"/><path d="M178 102a20 20 0 0 1 36 0" fill="none" stroke="#2c4fd6" stroke-width="6" stroke-linecap="round"/><path d="M196 102l9-11" stroke="#16243f" stroke-width="3" stroke-linecap="round"/><path d="M262 40l6 12 12 6-12 6-6 12-6-12-12-6 12-6z" fill="#f2b84b" stroke="#16243f" stroke-width="2"/></svg>
@@ -123,7 +141,7 @@
               <span class="cap"><span class="cat">AI resume analyzer</span><strong>SignalCV</strong><span class="arrow" aria-hidden="true"></span></span>
             </span>
           </button></li>
-          <li><button class="postcard" type="button" data-project="vitaaura" aria-haspopup="dialog">
+          <li><button class="postcard" type="button" data-project="vitaaura" data-tags="ai health dash" aria-haspopup="dialog">
             <span class="paper">
               <span class="pic pic-vitaaura" aria-hidden="true">
                 <svg viewBox="0 0 320 190"><rect width="320" height="190" fill="#f6ebf1"/><circle cx="160" cy="95" r="70" fill="#f1d3e2"/><circle cx="160" cy="95" r="48" fill="#e9b9d1"/><path d="M20 100h70l12-30 18 62 16-46 10 14h174" fill="none" stroke="#6d1c2b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="214" y="28" width="82" height="52" rx="6" fill="#fff" stroke="#3a1426" stroke-width="2.4"/><rect x="224" y="58" width="10" height="14" fill="#6d1c2b"/><rect x="240" y="50" width="10" height="22" fill="#6d1c2b"/><rect x="256" y="42" width="10" height="30" fill="#f2b84b"/><rect x="272" y="54" width="10" height="18" fill="#6d1c2b"/></svg>
@@ -143,7 +161,7 @@
           <span class="plane" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M29 14.5c1.4.6 1.4 2.4 0 3l-8 .6-7 10.4h-3l3.6-10.2-6.6-.4-3 4H2.6l1.6-5.9-1.6-5.9H5l3 4 6.6-.4L11 3.5h3l7 10.4z"/></svg></span>
           <ol class="stops">
             <li class="stop">
-              <span class="dot" aria-hidden="true"></span>
+              <button class="dot" type="button" aria-label="Fly to this stop"></button>
               <div class="stop-card">
                 <p class="when">2023 to 2027</p>
                 <h3>B.Tech, Computer Science Engineering</h3>
@@ -153,7 +171,7 @@
               </div>
             </li>
             <li class="stop">
-              <span class="dot" aria-hidden="true"></span>
+              <button class="dot" type="button" aria-label="Fly to this stop"></button>
               <div class="stop-card">
                 <p class="when">During B.Tech</p>
                 <h3>Industry-mentored project</h3>
@@ -163,7 +181,7 @@
               </div>
             </li>
             <li class="stop">
-              <span class="dot" aria-hidden="true"></span>
+              <button class="dot" type="button" aria-label="Fly to this stop"></button>
               <div class="stop-card">
                 <p class="when">Next stop</p>
                 <h3>SDE internship</h3>
@@ -182,6 +200,8 @@
   <footer class="footer" id="contact" aria-labelledby="contact-title">
     <div class="night" aria-hidden="true">
       <div class="stars"></div>
+      <div class="moon" id="moon"></div>
+      <div class="shoots" id="shoots"></div>
       <div class="clouds clouds-night">
         <span style="--l:-6%;--t:18%;--w:36vw;--o:.35;--d:70s"></span>
         <span style="--l:66%;--t:8%;--w:30vw;--o:.3;--d:64s"></span>
@@ -198,6 +218,20 @@
           <button class="pill" type="button" id="copy-mail">Copy email</button>
           <span class="copy-status" id="copy-status" role="status"></span>
         </div>
+        <form class="note" id="note" novalidate>
+          <fieldset class="topics"><legend>What's it about?</legend>
+            <label><input type="radio" name="topic" value="Internship opportunity" checked><span>Internship</span></label>
+            <label><input type="radio" name="topic" value="Question about a project"><span>A project</span></label>
+            <label><input type="radio" name="topic" value="Just saying hi"><span>Saying hi</span></label>
+          </fieldset>
+          <label class="field"><span>Your name</span><input id="note-name" name="name" autocomplete="name" required></label>
+          <label class="field"><span>Message</span><textarea id="note-msg" name="message" rows="3" required></textarea></label>
+          <p class="note-error" id="note-error" role="alert"></p>
+          <div class="note-actions">
+            <button class="pill pill-solid" type="submit">Draft the email</button>
+            <button class="pill" type="button" id="note-copy">Copy message</button>
+          </div>
+        </form>
       </div>
       <div class="landing" id="landing">
         <svg class="landing-static" id="landing-svg" aria-hidden="true" focusable="false"></svg>
@@ -213,6 +247,7 @@
         <a href="https://www.linkedin.com/in/om-ghule-aa9327208" rel="noopener">LinkedIn</a>
         <a href="#top" id="to-top">Back to top</a>
         <button class="link-btn" type="button" id="game-toggle" aria-controls="game" aria-expanded="false">Play bug run</button>
+        <button class="link-btn" type="button" id="keys-open">Keyboard shortcuts</button>
         <span class="score" id="score" aria-live="off"></span>
       </div>
     </div>
@@ -232,6 +267,23 @@
   </svg>
   <button class="yoyo-hit" id="yoyo-hit" type="button" aria-label="Play with the yo-yo" hidden></button>
 
+  <button class="char-hit" id="char-hit" type="button" aria-label="Say hi to Om" hidden></button>
+  <div class="bubble" id="bubble" aria-hidden="true"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <dialog class="keys" id="keys" aria-labelledby="keys-title">
+    <h2 id="keys-title">Keyboard shortcuts</h2>
+    <dl>
+      <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next or previous section</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>Back to top</dd></div>
+      <div><dt><kbd>H</kbd></dt><dd>Wave or flip</dd></div>
+      <div><dt><kbd>Y</kbd></dt><dd>Throw the yo-yo</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Copy email</dd></div>
+      <div><dt><kbd>G</kbd></dt><dd>Start or stop bug run</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
+    </dl>
+    <button class="pill-dark" type="button" id="keys-close">Close</button>
+  </dialog>
+
   <dialog class="project-dialog" id="project-dialog" aria-labelledby="pd-title">
     <article class="pd">
       <button class="pd-close" type="button" id="pd-close" aria-label="Close project details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -245,6 +297,7 @@
         <h4>Built with</h4>
         <ul class="chips" id="pd-tech"></ul>
         <div class="pd-links" id="pd-links"></div>
+        <div class="pd-nav"><button type="button" class="pill-dark" id="pd-prev">Previous project</button><button type="button" class="pill-dark" id="pd-next">Next project</button></div>
       </div>
     </article>
   </dialog>

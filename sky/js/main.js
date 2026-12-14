@@ -1,5 +1,7 @@
 import { Rig, POSES, blendPose, smooth, chairMarkup, toWorld } from './rig.js';
 import { initGame } from './game.js';
+import { sky } from './state.js';
+import { initInteract } from './interact.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -92,7 +94,7 @@ function measure() {
   const workS = top(sections.work) - H * 0.2;
   add(workS, xr(mobile ? 0.86 : 0.9), H * (mobile ? 0.3 : 0.26), air * 1.05, 12, 'tumble');
   const expS = top(sections.exp) - H * 0.15;
-  add(mix(workS, expS, 0.55), xr(0.9), H * 0.42, air, -6, 'brace');
+  add(mix(workS, expS, 0.55), xr(mobile ? 0.88 : 0.91), H * (mobile ? 0.3 : 0.2), air * 0.9, -6, 'brace');
   add(expS, xr(mobile ? 0.88 : 0.93), H * 0.5, air * 0.85, -10, 'glide');
   add(Math.min(bottom(sections.exp) - H * 0.6, approachS - 120), xr(mobile ? 0.86 : 0.93), H * 0.42, air * 0.9, 350, 'tumble');
   add(approachS, ground.x + 24, Math.min(H * 0.4, ground.y - approachS - foot * landScale - Math.min(220, H * 0.3)), landScale, 360, 'brace');
@@ -137,9 +139,11 @@ const endDrag = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
 yoyoHit.addEventListener('pointerup', endDrag);
 yoyoHit.addEventListener('pointercancel', endDrag);
 yoyoHit.addEventListener('lostpointercapture', endDrag);
+const pluck = () => { yo.len *= 2.2; yo.py = yo.y - 26; yo.px = yo.x + 6; };
+sky.pluck = pluck;
 yoyoHit.addEventListener('click', (e) => {
   if (e.detail !== 0) return; // keyboard activation: throw it down
-  yo.len *= 2.2; yo.py = yo.y - 26; yo.px = yo.x + 6;
+  pluck();
 });
 
 function stepYoyo(hand, rest, dt, airborne, v) {
@@ -229,6 +233,23 @@ function frame(now) {
   rot += Math.sin(clock * 0.9) * 3 * air - vel * 10 * air;
   y += Math.sin(clock * 1.3) * 6 * air + vel * Math.min(60, H * 0.08) * air;
 
+  // Click reactions: a wave (seated or landed) and a flip (in the air).
+  const waveT = (now - sky.waveAt) / 1800;
+  if (waveT >= 0 && waveT < 1) {
+    const w = Math.sin(Math.PI * Math.min(1, waveT * 1.4)) ** 0.6;
+    live.aR = mix(live.aR, 158, w);
+    live.eR = mix(live.eR, -20 + Math.sin(clock * 16) * 28, w);
+    if (w > 0.3) live.mouth = 'grin';
+    live.brow = mix(live.brow, -2, w);
+  }
+  const flipT = (now - sky.flipAt) / 760;
+  if (flipT >= 0 && flipT < 1) {
+    rot += 360 * smooth(flipT);
+    live.kL -= 50 * Math.sin(Math.PI * flipT); live.kR -= 50 * Math.sin(Math.PI * flipT);
+    live.hL += 30 * Math.sin(Math.PI * flipT); live.hR += 30 * Math.sin(Math.PI * flipT);
+    live.mouth = 'open';
+  }
+
   // Keep the airborne figure on screen.
   if (air > 0) {
     const half = 150 * sc, upper = 210 * sc, lower = 190 * sc;
@@ -249,6 +270,9 @@ function frame(now) {
   rig.set(live, air * (0.6 + Math.abs(vel) * 0.4));
   rig.setRoot(x, y, rot, sx, sy);
   const root = { x, y, rot, sx, sy };
+  sky.head = toWorld(root, [0, -232]);
+  sky.torso = toWorld(root, [0, -70]);
+  sky.size = 380 * sc; sky.air = air; sky.inHero = target < 120; sky.landed = landed; sky.ready = true;
 
   // Wind streaks
   const gust = air * (0.2 + Math.abs(vel) * 0.8);
@@ -402,7 +426,7 @@ const flipFrom = (card) => {
   const a = dialog.getBoundingClientRect(), b = ($('.paper', card) || card).getBoundingClientRect();
   return `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${Math.min(b.width / a.width, b.height / a.height)})`;
 };
-$$('.postcard').forEach((card) => card.addEventListener('click', () => {
+function fillDialog(card) {
   const p = PROJECTS[card.dataset.project];
   trigger = card;
   $('#pd-cat').textContent = p.cat; $('#pd-title').textContent = p.title;
@@ -410,9 +434,28 @@ $$('.postcard').forEach((card) => card.addEventListener('click', () => {
   $('#pd-tech').innerHTML = ''; p.tech.forEach((t) => { const li = document.createElement('li'); li.textContent = t; $('#pd-tech').appendChild(li); });
   $('#pd-links').innerHTML = ''; p.links.forEach((l) => { const a = document.createElement('a'); a.href = l.href; a.rel = 'noopener'; a.target = '_blank'; a.textContent = l.label; $('#pd-links').appendChild(a); });
   $('#pd-pic').innerHTML = $('.pic', card).innerHTML;
+}
+$$('.postcard').forEach((card) => card.addEventListener('click', () => {
+  fillDialog(card);
   dialog.showModal();
   if (motion) flight = dialog.animate([{ transform: flipFrom(card), opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 440, easing: 'cubic-bezier(.2,.75,.2,1)' });
 }));
+// Previous / next project inside the open dialog (skips cards hidden by the filter).
+function stepProject(dir) {
+  const cards = $$('.postcard').filter((c) => !c.closest('li').classList.contains('dim'));
+  if (!trigger || cards.length < 2) return;
+  const next = cards[(cards.indexOf(trigger) + dir + cards.length) % cards.length];
+  const pd = $('.pd');
+  if (!motion) { fillDialog(next); return; }
+  pd.classList.add('swap');
+  setTimeout(() => { fillDialog(next); pd.classList.remove('swap'); }, 200);
+}
+$('#pd-prev').addEventListener('click', () => stepProject(-1));
+$('#pd-next').addEventListener('click', () => stepProject(1));
+dialog.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') { e.preventDefault(); stepProject(1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); stepProject(-1); }
+});
 function closeDialog() {
   if (!dialog.open || dialog.dataset.closing) return;
   if (!motion || !trigger) { dialog.close(); return; }
@@ -443,6 +486,7 @@ $('#to-top').addEventListener('click', (e) => {
   $('#top').setAttribute('tabindex', '-1'); $('#top').focus({ preventScroll: true });
 });
 initGame();
+initInteract();
 
 /* ---------------- Parallax clouds ---------------- */
 const parallax = $$('[data-parallax]');
@@ -455,6 +499,7 @@ addEventListener('scroll', () => {
 /* ---------------- Boot ---------------- */
 function applyMotion() {
   motion = !reduceMQ.matches;
+  sky.motion = motion;
   document.documentElement.classList.toggle('motion', motion);
   clearStaticFigures();
   if (!motion) { drawStaticFigures(); yoyoHit.hidden = true; }
