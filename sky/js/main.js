@@ -1,7 +1,7 @@
-import { SPRITES, BODY_PX, preloadSprites } from './sprites.js?v=20261215c';
-import { initGame } from './game.js?v=20261215c';
-import { sky } from './state.js?v=20261215c';
-import { initInteract } from './interact.js?v=20261215c';
+import { SPRITES, BODY_PX, preloadSprites } from './sprites.js?v=20261215d';
+import { initGame } from './game.js?v=20261215d';
+import { sky } from './state.js?v=20261215d';
+import { initInteract } from './interact.js?v=20261215d';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -29,8 +29,17 @@ function placeStatic() {
 
 /* ---------------- Falling character (image sprites) ---------------- */
 const rigGroup = $('#fall-rig');
-const mk = () => { const im = document.createElementNS(NS, 'image'); im.setAttribute('preserveAspectRatio', 'none'); rigGroup.appendChild(im); return im; };
-const imgA = mk(), imgB = mk();
+// One <image> per pose, created up front, so switching poses never waits on an image swap.
+const poseImgs = {};
+for (const [name, sp] of Object.entries(SPRITES)) {
+  const im = document.createElementNS(NS, 'image');
+  im.setAttribute('preserveAspectRatio', 'none');
+  im.setAttribute('href', sp.src);
+  im.setAttribute('width', sp.w); im.setAttribute('height', sp.h);
+  im.setAttribute('opacity', '0');
+  rigGroup.appendChild(im);
+  poseImgs[name] = im;
+}
 const wind = $('#wind');
 const yoyo = $('#yoyo');
 const yoyoString = $('#yoyo-string');
@@ -114,15 +123,14 @@ function toScreen(sp, pt, x, y, rot, sx, sy) {
   const r = rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
   return [x + dx * c - dy * s, y + dx * s + dy * c];
 }
-function draw(img, name, x, y, rot, sx, sy, alpha) {
-  const sp = SPRITES[name];
-  if (img.dataset.name !== name) {
-    img.dataset.name = name;
-    img.setAttribute('href', sp.src);
-    img.setAttribute('width', sp.w); img.setAttribute('height', sp.h);
+function draw(weights, x, y, rot, sx, sy) {
+  for (const [name, im] of Object.entries(poseImgs)) {
+    const a = weights[name] || 0;
+    if (a <= 0.001) { if (im.getAttribute('opacity') !== '0') im.setAttribute('opacity', '0'); continue; }
+    const sp = SPRITES[name];
+    im.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-sp.pelvis[0]} ${-sp.pelvis[1]})`);
+    im.setAttribute('opacity', a.toFixed(3));
   }
-  img.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-sp.pelvis[0]} ${-sp.pelvis[1]})`);
-  img.setAttribute('opacity', alpha.toFixed(3));
 }
 
 /* ---------------- Yo-yo physics (screen space, Verlet) ---------------- */
@@ -261,9 +269,10 @@ function frame(now) {
     x = ground.x;
   }
 
-  draw(imgA, poseA, x, y, rot, sx, sy, 1 - mixB);
-  draw(imgB, poseB, x, y, rot, sx, sy, mixB);
-  if (poseA === poseB) imgB.setAttribute('opacity', 0);
+  const weights = {};
+  weights[poseA] = (weights[poseA] || 0) + (1 - mixB);
+  weights[poseB] = (weights[poseB] || 0) + mixB;
+  draw(weights, x, y, rot, sx, sy);
 
   const spA = SPRITES[poseA], spB = SPRITES[poseB];
   const lerpPt = (k) => { const a = toScreen(spA, spA[k], x, y, rot, sx, sy), b = toScreen(spB, spB[k], x, y, rot, sx, sy); return [mix(a[0], b[0], mixB), mix(a[1], b[1], mixB)]; };
